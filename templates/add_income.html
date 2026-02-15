@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Finzy – Add Income{% endblock %}
+{% block page_title %}Add Income{% endblock %}
+{% block page_subtitle %}Record a new earning{% endblock %}
+
+{% block content %}
+
+<div class="form-layout">
+
+    <!-- ADD INCOME FORM -->
+    <div class="form-card">
+        <div class="form-card-header">
+            <div class="form-card-icon income-icon">
+                <i class="bi bi-plus-circle-fill"></i>
+            </div>
+            <div>
+                <h5>New Income</h5>
+                <p>Fill in the details of your earning.</p>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('add_income') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group-custom">
+                <label class="form-label" for="income_name">Description</label>
+                <input type="text" id="income_name" name="income_name" class="form-control"
+                    placeholder="e.g. Salary, Freelance, Gift..." required autofocus>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group-custom">
+                    <label class="form-label">Amount (₹)</label>
+                    <input type="number" name="income_amount" class="form-control" placeholder="0.00" min="1"
+                        step="0.01" required>
+                </div>
+
+                <div class="form-group-custom">
+                    <label class="form-label">Date</label>
+                    <input type="date" name="income_date" class="form-control" value="{{ today }}" required>
+                </div>
+            </div>
+
+            <!-- CATEGORY (Auto-detected) -->
+            <div class="form-group-custom">
+                <label class="form-label">
+                    Category <span class="label-hint">(Auto-detected from description)</span>
+                </label>
+                <input type="text" id="ai_category_display" class="form-control" value="Other" readonly>
+                <input type="hidden" id="ai_category_value" name="income_category" value="Other">
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('view_income') }}" class="btn-cancel">
+                    <i class="bi bi-x-lg"></i> Cancel
+                </a>
+                <button type="submit" class="btn-submit btn-submit-success">
+                    <i class="bi bi-check-lg"></i> Save Income
+                </button>
+            </div>
+
+        </form>
+    </div>
+
+    <!-- DAILY LIMIT CARD -->
+    <div class="form-card form-card-secondary">
+        <div class="form-card-header">
+            <div class="form-card-icon limit-icon">
+                <i class="bi bi-speedometer2"></i>
+            </div>
+            <div>
+                <h5>Daily Spending Limit</h5>
+                <p>Control your daily expenses.</p>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('set_limit') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group-custom">
+                <label class="form-label">Daily Limit (₹)</label>
+                <input type="number" name="daily_limit" class="form-control" placeholder="e.g. 500" min="1" step="0.01"
+                    required>
+            </div>
+
+            <button type="submit" class="btn-submit btn-submit-primary w-100">
+                <i class="bi bi-check-lg"></i> Save Limit
+            </button>
+
+            <p class="form-hint">
+                <i class="bi bi-info-circle"></i>
+                Applies only to daily expenses, not fixed bills like EMI or rent.
+            </p>
+        </form>
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='income.js') }}"></script>
+{% endblock %}

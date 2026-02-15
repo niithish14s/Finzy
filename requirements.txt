@@ -1,0 +1,8 @@
+flask
+werkzeug
+python-dotenv
+groq
+fpdf2
+flask-wtf
+flask-limiter
+pytest

@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block title %}Finzy – Reports{% endblock %}
+{% block page_title %}Financial Reports{% endblock %}
+{% block page_subtitle %}Detailed analysis of your income and expenses{% endblock %}
+
+{% block content %}
+
+<!-- DATE FILTER -->
+<div class="data-card" style="margin-bottom: 24px;">
+
+    <!-- DATE PRESETS -->
+    <div class="date-presets" style="margin-bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="preset-btn" onclick="setPreset('this_month')">
+            <i class="bi bi-calendar-month"></i> This Month
+        </button>
+        <button type="button" class="preset-btn" onclick="setPreset('last_month')">
+            <i class="bi bi-calendar-minus"></i> Last Month
+        </button>
+        <button type="button" class="preset-btn" onclick="setPreset('last_7')">
+            <i class="bi bi-calendar-week"></i> Last 7 Days
+        </button>
+        <button type="button" class="preset-btn" onclick="setPreset('last_30')">
+            <i class="bi bi-calendar3"></i> Last 30 Days
+        </button>
+    </div>
+
+    <form method="GET" action="{{ url_for('report') }}" class="filter-form" id="reportForm">
+        <div class="filter-row">
+            <div class="filter-field">
+                <label class="form-label">From Date</label>
+                <input type="date" name="from_date" id="fromDate" class="form-control"
+                    value="{{ request.args.get('from_date', '') }}">
+            </div>
+            <div class="filter-field">
+                <label class="form-label">To Date</label>
+                <input type="date" name="to_date" id="toDate" class="form-control"
+                    value="{{ request.args.get('to_date', '') }}">
+            </div>
+            <div class="filter-action">
+                <button type="submit" class="btn-submit btn-submit-primary">
+                    <i class="bi bi-funnel"></i> Generate Report
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% if report %}
+
+<!-- PDF DOWNLOAD BUTTON -->
+<div style="display: flex; justify-content: flex-end; margin-bottom: 16px;">
+    <a href="{{ url_for('report_pdf', from_date=request.args.get('from_date', ''), to_date=request.args.get('to_date', '')) }}"
+        class="btn-submit btn-submit-primary"
+        style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+        <i class="bi bi-file-earmark-pdf"></i> Download PDF
+    </a>
+</div>
+
+<!-- SUMMARY CARDS (5 cards including savings rate) -->
+<div class="summary-grid summary-grid-5" style="margin-bottom: 24px;">
+    <div class="summary-card card-income">
+        <div class="card-icon-wrap income-icon"><i class="bi bi-arrow-down-circle-fill"></i></div>
+        <div class="card-body-content">
+            <span class="card-label">Total Income</span>
+            <h3 class="card-value">₹ {{ "%.2f"|format(report.total_income) }}</h3>
+        </div>
+    </div>
+    <div class="summary-card card-expense">
+        <div class="card-icon-wrap expense-icon"><i class="bi bi-arrow-up-circle-fill"></i></div>
+        <div class="card-body-content">
+            <span class="card-label">Total Expense</span>
+            <h3 class="card-value">₹ {{ "%.2f"|format(report.total_expense) }}</h3>
+        </div>
+    </div>
+    <div class="summary-card {{ 'card-danger' if report.net_savings < 0 else 'card-balance' }}">
+        <div class="card-icon-wrap {{ 'danger-icon' if report.net_savings < 0 else 'balance-icon' }}">
+            <i class="bi {{ 'bi-exclamation-triangle-fill' if report.net_savings < 0 else 'bi-piggy-bank-fill' }}"></i>
+        </div>
+        <div class="card-body-content">
+            <span class="card-label">Net Savings</span>
+            <h3 class="card-value">₹ {{ "%.2f"|format(report.net_savings) }}</h3>
+        </div>
+    </div>
+    <div class="summary-card card-limit">
+        <div class="card-icon-wrap limit-icon"><i class="bi bi-calendar3"></i></div>
+        <div class="card-body-content">
+            <span class="card-label">Avg Daily Expense</span>
+            <h3 class="card-value">₹ {{ "%.2f"|format(report.avg_daily_expense) }}</h3>
+        </div>
+    </div>
+    <div class="summary-card {{ 'card-income' if report.savings_rate >= 0 else 'card-danger' }}">
+        <div class="card-icon-wrap {{ 'income-icon' if report.savings_rate >= 0 else 'danger-icon' }}">
+            <i class="bi {{ 'bi-graph-up-arrow' if report.savings_rate >= 0 else 'bi-graph-down-arrow' }}"></i>
+        </div>
+        <div class="card-body-content">
+            <span class="card-label">Savings Rate</span>
+            <h3 class="card-value">{{ report.savings_rate }}%</h3>
+            {% if report.savings_rate >= 20 %}
+            <span class="card-hint status-safe"><i class="bi bi-check-circle"></i> Great savings!</span>
+            {% elif report.savings_rate >= 0 %}
+            <span class="card-hint" style="color: var(--warning);"><i class="bi bi-exclamation-circle"></i> Could
+                improve</span>
+            {% else %}
+            <span class="card-hint status-danger"><i class="bi bi-exclamation-triangle"></i> Overspending</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- SPENDING TREND LINE CHART -->
+{% if report.daily_expense_trend %}
+<div class="data-card" style="margin-bottom: 24px;">
+    <div class="transaction-header" style="border-bottom: 1px solid var(--border); padding: 20px 22px 14px;">
+        <div>
+            <h6 style="margin: 0; font-weight: 700;"><i class="bi bi-graph-up"></i> Daily Spending Trend</h6>
+            <span class="card-hint">Expense pattern over your selected period</span>
+        </div>
+    </div>
+    <div style="padding: 20px;">
+        <canvas id="trendLineChart" height="120"></canvas>
+    </div>
+</div>
+{% endif %}
+
+<!-- CHARTS ROW 1: Expense Pie + Bar -->
+<div class="transactions-grid" style="margin-bottom: 24px;">
+    <div class="transaction-card">
+        <div class="transaction-header">
+            <div>
+                <h6><i class="bi bi-pie-chart-fill"></i> Expense by Category (%)</h6>
+            </div>
+        </div>
+        <div style="padding: 20px;"><canvas id="categoryPieChart" height="280"></canvas></div>
+    </div>
+    <div class="transaction-card">
+        <div class="transaction-header">
+            <div>
+                <h6><i class="bi bi-bar-chart-fill"></i> Expense by Category (₹)</h6>
+            </div>
+        </div>
+        <div style="padding: 20px;"><canvas id="categoryBarChart" height="280"></canvas></div>
+    </div>
+</div>
+
+<!-- CHARTS ROW 2: Income vs Expense + Income Category -->
+<div class="transactions-grid" style="margin-bottom: 24px;">
+    <div class="transaction-card">
+        <div class="transaction-header">
+            <div>
+                <h6><i class="bi bi-bar-chart-steps"></i> Income vs Expense</h6>
+            </div>
+        </div>
+        <div style="padding: 20px;"><canvas id="incomeVsExpenseChart" height="280"></canvas></div>
+    </div>
+    {% if report.income_category_amounts %}
+    <div class="transaction-card">
+        <div class="transaction-header">
+            <div>
+                <h6><i class="bi bi-wallet2"></i> Income by Category (%)</h6>
+            </div>
+        </div>
+        <div style="padding: 20px;"><canvas id="incomePieChart" height="280"></canvas></div>
+    </div>
+    {% else %}
+    <div class="transaction-card">
+        <div class="transaction-header">
+            <div>
+                <h6><i class="bi bi-wallet2"></i> Income by Category</h6>
+            </div>
+        </div>
+        <div style="padding: 20px;">
+            <div class="empty-state"><i class="bi bi-inbox"></i>
+                <p>No income data in this period.</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- TOP SPENDING CATEGORIES -->
+<div class="data-card" style="margin-bottom: 24px;">
+    <h6 style="margin-bottom: 16px; font-weight: 700;">
+        <i class="bi bi-trophy"></i> Top Spending Categories
+    </h6>
+    {% if report.top_categories %}
+    <div class="transaction-list">
+        {% for cat in report.top_categories %}
+        <div class="transaction-item">
+            <div class="transaction-icon expense-dot">
+                <span style="font-weight:700; font-size:0.8rem;">{{ loop.index }}</span>
+            </div>
+            <div class="transaction-details">
+                <span class="transaction-name">{{ cat.category or 'Uncategorized' }}</span>
+                <span class="transaction-date">{{ "%.1f"|format(report.category_percentages[cat.category]) }}% of
+                    total</span>
+            </div>
+            <span class="transaction-amount amount-expense">₹{{ "%.2f"|format(cat.total) }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="bi bi-inbox"></i>
+        <p>No expense data in this period.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- DAILY LIMIT ANALYSIS -->
+<div class="data-card" style="margin-bottom: 24px;">
+    <h6 style="margin-bottom: 16px; font-weight: 700;">
+        <i class="bi bi-shield-check"></i> Daily Limit Analysis
+    </h6>
+    <div class="summary-grid" style="grid-template-columns: repeat(4, 1fr);">
+        <div style="text-align: center;">
+            <span class="card-label">Days Analyzed</span>
+            <h4 style="margin: 4px 0 0; font-weight: 800;">{{ report.days_analyzed }}</h4>
+        </div>
+        <div style="text-align: center;">
+            <span class="card-label">Limit Crossed</span>
+            <h4 style="margin: 4px 0 0; font-weight: 800; color: var(--danger);">{{ report.days_crossed }}</h4>
+        </div>
+        <div style="text-align: center;">
+            <span class="card-label">Safe Days</span>
+            <h4 style="margin: 4px 0 0; font-weight: 800; color: var(--success);">{{ report.safe_days }}</h4>
+        </div>
+        <div style="text-align: center;">
+            <span class="card-label">Max Overspend</span>
+            <h4 style="margin: 4px 0 0; font-weight: 800;">₹{{ "%.2f"|format(report.max_overspend) }}</h4>
+        </div>
+    </div>
+</div>
+
+<!-- FIXED VS DAILY CHART -->
+<div class="data-card" style="margin-bottom: 24px;">
+    <h6 style="margin-bottom: 16px; font-weight: 700;">
+        <i class="bi bi-pie-chart"></i> Fixed vs Daily Expense Split
+    </h6>
+    <div style="max-width: 400px; margin: 0 auto; padding: 20px 0;">
+        <canvas id="expenseTypeChart" height="200"></canvas>
+    </div>
+</div>
+
+{% else %}
+
+<!-- NO REPORT YET -->
+<div class="data-card">
+    <div class="empty-state" style="padding: 60px 20px;">
+        <div
+            style="width: 80px; height: 80px; border-radius: 20px; background: var(--primary-light); display: flex; align-items: center; justify-content: center; font-size: 2rem; color: var(--primary); margin: 0 auto 16px;">
+            <i class="bi bi-bar-chart-line"></i>
+        </div>
+        <h6 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;">Generate Your Financial Report</h6>
+        <p style="max-width: 400px; margin: 0 auto; color: var(--text-secondary); line-height: 1.6;">
+            Select a date range above or use the quick presets to instantly analyze your income, expenses, and spending
+            patterns.
+        </p>
+    </div>
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='report.js') }}"></script>
+
+{% if report %}
+<script>
+    // Pass Jinja data to the external report.js
+    initReportCharts({
+        catLabels: {{ report.category_percentages.keys() | list | tojson }},
+        catPercentages: {{ report.category_percentages.values() | list | tojson }},
+        catAmounts: {{ report.category_amounts.values() | list | tojson }},
+        trendData: {{ report.daily_expense_trend | tojson }},
+        totalIncome: {{ report.total_income }},
+        totalExpense: {{ report.total_expense }},
+        netSavings: {{ report.net_savings }},
+        incCatLabels: {{ report.income_category_percentages.keys() | list | tojson }},
+        incCatValues: {{ report.income_category_percentages.values() | list | tojson }},
+        fixedVsDaily: {{ report.fixed_vs_daily | tojson }}
+    });
+</script>
+{% endif %}
+{% endblock %}

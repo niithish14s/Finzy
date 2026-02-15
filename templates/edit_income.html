@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Finzy – Edit Income{% endblock %}
+{% block page_title %}Edit Income{% endblock %}
+{% block page_subtitle %}Update your income details{% endblock %}
+
+{% block content %}
+
+<div class="form-layout form-layout-centered">
+    <div class="form-card">
+        <div class="form-card-header">
+            <div class="form-card-icon income-icon">
+                <i class="bi bi-pencil-square"></i>
+            </div>
+            <div>
+                <h5>Edit Income</h5>
+                <p>Modify the details below and save.</p>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('edit_income', income_id=income.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group-custom">
+                <label class="form-label">Description</label>
+                <input type="text" name="income_name" class="form-control" value="{{ income.name }}" required>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group-custom">
+                    <label class="form-label">Amount (₹)</label>
+                    <input type="number" name="income_amount" class="form-control" value="{{ income.amount }}" min="1"
+                        step="0.01" required>
+                </div>
+
+                <div class="form-group-custom">
+                    <label class="form-label">Date</label>
+                    <input type="date" name="income_date" class="form-control" value="{{ income.date }}" required>
+                </div>
+            </div>
+
+            <div class="form-group-custom">
+                <label class="form-label">Category</label>
+                <input type="text" name="income_category" class="form-control" value="{{ income.category }}" required>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('view_income') }}" class="btn-cancel">
+                    <i class="bi bi-x-lg"></i> Cancel
+                </a>
+                <button type="submit" class="btn-submit btn-submit-success">
+                    <i class="bi bi-check-lg"></i> Update Income
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+{% endblock %}

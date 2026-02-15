@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Finzy – Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Your financial snapshot for this month{% endblock %}
+
+{% block content %}
+
+<!-- RECURRING EXPENSE NOTIFICATIONS -->
+{% if recurring_notifications %}
+<div class="recurring-banner">
+    {% for item in recurring_notifications %}
+    <div class="recurring-alert">
+        <i class="bi bi-arrow-repeat"></i>
+        <span>📌 Fixed expense <strong>"{{ item.name }}"</strong> — ₹{{ "%.2f"|format(item.amount) }} auto-recorded for
+            this month</span>
+        <button class="flash-close" onclick="this.parentElement.remove()">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- CURRENCY NOTICE -->
+<div class="info-banner">
+    <i class="bi bi-info-circle"></i>
+    All amounts are displayed in <strong>Indian Rupees (₹)</strong>
+</div>
+
+<!-- ========== SUMMARY CARDS ========== -->
+<div class="summary-grid">
+
+    <!-- TOTAL INCOME -->
+    <div class="summary-card card-income" id="card-income">
+        <div class="card-icon-wrap income-icon">
+            <i class="bi bi-arrow-down-circle-fill"></i>
+        </div>
+        <div class="card-body-content">
+            <span class="card-label">Monthly Income</span>
+            <h3 class="card-value">₹ {{ "%.2f"|format(total_income) }}</h3>
+            <span class="card-hint">Current month earnings</span>
+        </div>
+    </div>
+
+    <!-- TODAY'S EXPENSE -->
+    <div class="summary-card card-expense" id="card-expense">
+        <div class="card-icon-wrap expense-icon">
+            <i class="bi bi-arrow-up-circle-fill"></i>
+        </div>
+        <div class="card-body-content">
+            <span class="card-label">Today's Spending</span>
+            <h3 class="card-value">₹ {{ "%.2f"|format(today_expense) }}</h3>
+            <span class="card-hint">Daily expenses so far</span>
+        </div>
+    </div>
+
+    <!-- REMAINING BALANCE -->
+    <div class="summary-card {{ 'card-danger' if remaining < 0 else 'card-balance' }}" id="card-balance">
+        <div class="card-icon-wrap {{ 'danger-icon' if remaining < 0 else 'balance-icon' }}">
+            <i class="bi {{ 'bi-exclamation-triangle-fill' if remaining < 0 else 'bi-piggy-bank-fill' }}"></i>
+        </div>
+        <div class="card-body-content">
+            <span class="card-label">Net Balance</span>
+            <h3 class="card-value">₹ {{ "%.2f"|format(remaining) }}</h3>
+            {% if remaining < 0 %} <span class="card-hint status-danger">
+                <i class="bi bi-exclamation-circle"></i> Overspending!
+                </span>
+                {% else %}
+                <span class="card-hint status-safe">
+                    <i class="bi bi-check-circle"></i> On track
+                </span>
+                {% endif %}
+        </div>
+    </div>
+
+    <!-- DAILY LIMIT -->
+    <div class="summary-card {{ 'card-warning' if limit_warning else 'card-limit' }}" id="card-limit">
+        <div class="card-icon-wrap {{ 'warning-icon' if limit_warning else 'limit-icon' }}">
+            <i class="bi {{ 'bi-shield-exclamation' if limit_warning else 'bi-shield-check' }}"></i>
+        </div>
+        <div class="card-body-content">
+            <span class="card-label">Today's Limit Left</span>
+            <h3 class="card-value">₹ {{ "%.2f"|format(today_remaining) }}</h3>
+            {% if limit_warning %}
+            <span class="card-hint status-warning">
+                <i class="bi bi-exclamation-triangle"></i> Exceeded by ₹{{ "%.2f"|format(exceeded_amount) }}
+            </span>
+            {% elif daily_limit > 0 %}
+            <span class="card-hint status-safe">
+                <i class="bi bi-check-circle"></i> Within budget
+            </span>
+            {% else %}
+            <span class="card-hint">No limit set</span>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<!-- ========== DAILY LIMIT SETTER ========== -->
+<div class="limit-setter-card">
+    <div class="limit-setter-info">
+        <h6><i class="bi bi-speedometer2"></i> Daily Spending Limit</h6>
+        <p>Set a daily budget to keep your spending in check.</p>
+    </div>
+    <form action="{{ url_for('set_limit') }}" method="POST" class="limit-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="input-group-custom">
+            <span class="input-prefix">₹</span>
+            <input type="number" name="daily_limit" id="daily_limit"
+                placeholder="{{ daily_limit if daily_limit > 0 else 'e.g. 500' }}" step="0.01" min="1" required>
+            <button type="submit" class="btn-set-limit">
+                <i class="bi bi-check-lg"></i> Set
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- ========== RECENT TRANSACTIONS ========== -->
+<div class="transactions-grid">
+
+    <!-- RECENT EXPENSES -->
+    <div class="transaction-card" id="recent-expenses">
+        <div class="transaction-header">
+            <div>
+                <h6><i class="bi bi-receipt-cutoff"></i> Recent Expenses</h6>
+                {% if limit_warning %}
+                <span class="badge-status badge-danger">
+                    <i class="bi bi-exclamation-circle"></i> Limit crossed today
+                </span>
+                {% else %}
+                <span class="badge-status badge-safe">
+                    <i class="bi bi-check2-circle"></i> Under control
+                </span>
+                {% endif %}
+            </div>
+            <a href="{{ url_for('view_expense') }}" class="view-all-link">
+                View all <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="transaction-list">
+            {% if recent_expenses %}
+            {% for expense in recent_expenses %}
+            <div class="transaction-item">
+                <div class="transaction-icon expense-dot">
+                    <i class="bi bi-arrow-up-short"></i>
+                </div>
+                <div class="transaction-details">
+                    <span class="transaction-name">{{ expense.name }}</span>
+                    <span class="transaction-date">{{ expense.date }}</span>
+                </div>
+                <span class="transaction-amount amount-expense">
+                    - ₹{{ "%.2f"|format(expense.amount) }}
+                </span>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <p>No expenses recorded yet.</p>
+                <a href="{{ url_for('add_expense') }}" class="btn-add-first">
+                    <i class="bi bi-plus-lg"></i> Add your first expense
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- RECENT INCOMES -->
+    <div class="transaction-card" id="recent-incomes">
+        <div class="transaction-header">
+            <div>
+                <h6><i class="bi bi-wallet-fill"></i> Recent Income</h6>
+                <span class="badge-status badge-income">
+                    <i class="bi bi-graph-up-arrow"></i> Last 5 entries
+                </span>
+            </div>
+            <a href="{{ url_for('view_income') }}" class="view-all-link">
+                View all <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="transaction-list">
+            {% if recent_incomes %}
+            {% for income in recent_incomes %}
+            <div class="transaction-item">
+                <div class="transaction-icon income-dot">
+                    <i class="bi bi-arrow-down-short"></i>
+                </div>
+                <div class="transaction-details">
+                    <span class="transaction-name">{{ income.name }}</span>
+                    <span class="transaction-date">{{ income.date }}</span>
+                </div>
+                <span class="transaction-amount amount-income">
+                    + ₹{{ "%.2f"|format(income.amount) }}
+                </span>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <p>No income recorded yet.</p>
+                <a href="{{ url_for('add_income') }}" class="btn-add-first">
+                    <i class="bi bi-plus-lg"></i> Add your first income
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

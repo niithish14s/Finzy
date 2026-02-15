@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Finzy – Add Expense{% endblock %}
+{% block page_title %}Add Expense{% endblock %}
+{% block page_subtitle %}Record your spending{% endblock %}
+
+{% block content %}
+
+<div class="form-layout form-layout-centered">
+    <div class="form-card">
+        <div class="form-card-header">
+            <div class="form-card-icon expense-icon">
+                <i class="bi bi-dash-circle-fill"></i>
+            </div>
+            <div>
+                <h5>New Expense</h5>
+                <p>Fill in the details of your spending.</p>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('add_expense') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group-custom">
+                <label class="form-label">Description</label>
+                <input type="text" name="expense_name" class="form-control"
+                    placeholder="e.g. Groceries, Rent, Recharge..." required autofocus>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group-custom">
+                    <label class="form-label">Amount (₹)</label>
+                    <input type="number" name="expense_amount" class="form-control" placeholder="0.00" min="1"
+                        step="0.01" required>
+                </div>
+
+                <div class="form-group-custom">
+                    <label class="form-label">Date</label>
+                    <input type="date" name="expense_date" class="form-control" value="{{ today }}" required>
+                </div>
+            </div>
+
+            <div class="form-group-custom">
+                <label class="form-label">Category</label>
+                <select name="expense_category" class="form-select" required>
+                    <option value="" disabled selected>Select a category</option>
+
+                    <optgroup label="Daily Expenses">
+                        <option>Food</option>
+                        <option>Snacks / Beverages</option>
+                        <option>Groceries</option>
+                        <option>Transport</option>
+                        <option>Fuel</option>
+                        <option>Coffee / Tea</option>
+                    </optgroup>
+
+                    <optgroup label="Monthly Bills">
+                        <option>Rent</option>
+                        <option>EMI / Loan</option>
+                        <option>Electricity Bill</option>
+                        <option>Water Bill</option>
+                        <option>Gas</option>
+                        <option>Internet / WiFi</option>
+                        <option>Mobile Recharge</option>
+                        <option>Subscriptions</option>
+                    </optgroup>
+
+                    <optgroup label="Lifestyle">
+                        <option>Movie / Entertainment</option>
+                        <option>Shopping</option>
+                        <option>Clothing</option>
+                        <option>Travel</option>
+                        <option>Hotel / Stay</option>
+                        <option>Gifts</option>
+                        <option>Events / Parties</option>
+                        <option>Personal Care</option>
+                    </optgroup>
+
+                    <optgroup label="Health & Others">
+                        <option>Medical</option>
+                        <option>Pharmacy</option>
+                        <option>Fitness / Gym</option>
+                        <option>Education</option>
+                        <option>Donations</option>
+                        <option>Pets care</option>
+                        <option>Investment</option>
+                        <option>Insurance</option>
+                        <option>Other</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="form-group-custom">
+                <label class="form-label">Expense Type</label>
+                <select name="expense_type" id="expense_type" class="form-select" required>
+                    <option value="" disabled selected>Select type</option>
+                    <option value="DAILY">Daily / Variable</option>
+                    <option value="FIXED">Fixed / Monthly</option>
+                </select>
+                <p class="form-hint">
+                    <i class="bi bi-info-circle"></i>
+                    "Daily" expenses count towards your daily limit. "Fixed" expenses (rent, EMI) do not.
+                </p>
+            </div>
+
+            <div class="form-group-custom" id="repeat-toggle" style="display: none;">
+                <label class="repeat-toggle-label">
+                    <input type="checkbox" name="repeat_monthly" class="repeat-checkbox">
+                    <span class="repeat-slider"></span>
+                    <span class="repeat-text">
+                        <i class="bi bi-arrow-repeat"></i> Repeat every month
+                    </span>
+                </label>
+                <p class="form-hint">
+                    <i class="bi bi-info-circle"></i>
+                    This expense will be automatically recorded each month.
+                </p>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('view_expense') }}" class="btn-cancel">
+                    <i class="bi bi-x-lg"></i> Cancel
+                </a>
+                <button type="submit" class="btn-submit btn-submit-danger">
+                    <i class="bi bi-check-lg"></i> Save Expense
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // show / hide "repeat monthly" toggle based on expense type
+    const typeSelect = document.getElementById("expense_type");
+    const repeatToggle = document.getElementById("repeat-toggle");
+
+    typeSelect.addEventListener("change", function () {
+        repeatToggle.style.display = this.value === "FIXED" ? "block" : "none";
+        if (this.value !== "FIXED") {
+            repeatToggle.querySelector("input[type=checkbox]").checked = false;
+        }
+    });
+</script>
+{% endblock %}

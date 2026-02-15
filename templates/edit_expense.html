@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Finzy – Edit Expense{% endblock %}
+{% block page_title %}Edit Expense{% endblock %}
+{% block page_subtitle %}Update your expense details{% endblock %}
+
+{% block content %}
+
+<div class="form-layout form-layout-centered">
+    <div class="form-card">
+        <div class="form-card-header">
+            <div class="form-card-icon expense-icon">
+                <i class="bi bi-pencil-square"></i>
+            </div>
+            <div>
+                <h5>Edit Expense</h5>
+                <p>Modify the details below and save.</p>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('edit_expense', expense_id=expense.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group-custom">
+                <label class="form-label">Description</label>
+                <input type="text" name="expense_name" class="form-control" value="{{ expense.name }}" required>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group-custom">
+                    <label class="form-label">Amount (₹)</label>
+                    <input type="number" name="expense_amount" class="form-control" value="{{ expense.amount }}" min="1"
+                        step="0.01" required>
+                </div>
+
+                <div class="form-group-custom">
+                    <label class="form-label">Date</label>
+                    <input type="date" name="expense_date" class="form-control" value="{{ expense.date }}" required>
+                </div>
+            </div>
+
+            <div class="form-group-custom">
+                <label class="form-label">Category</label>
+                <select name="expense_category" class="form-select" required>
+                    <optgroup label="Daily Expenses">
+                        {% for cat in ['Food', 'Snacks / Beverages', 'Groceries', 'Transport', 'Fuel', 'Coffee / Tea']
+                        %}
+                        <option value="{{ cat }}" {% if expense.category==cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </optgroup>
+
+                    <optgroup label="Monthly Bills">
+                        {% for cat in ['Rent', 'EMI / Loan', 'Electricity Bill', 'Water Bill', 'Gas', 'Internet / WiFi',
+                        'Mobile Recharge', 'Subscriptions'] %}
+                        <option value="{{ cat }}" {% if expense.category==cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </optgroup>
+
+                    <optgroup label="Lifestyle">
+                        {% for cat in ['Movie / Entertainment', 'Shopping', 'Clothing', 'Travel', 'Hotel / Stay',
+                        'Gifts', 'Events / Parties', 'Personal Care'] %}
+                        <option value="{{ cat }}" {% if expense.category==cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </optgroup>
+
+                    <optgroup label="Health & Others">
+                        {% for cat in ['Medical', 'Pharmacy', 'Fitness / Gym', 'Education', 'Donations', 'Other','Pets care','Investment','Insurance'] %}
+                        <option value="{{ cat }}" {% if expense.category==cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="form-group-custom">
+                <label class="form-label">Expense Type</label>
+                <select name="expense_type" class="form-select" required>
+                    <option value="DAILY" {% if expense.expense_type=='DAILY' %}selected{% endif %}>
+                        Daily / Variable
+                    </option>
+                    <option value="FIXED" {% if expense.expense_type=='FIXED' %}selected{% endif %}>
+                        Fixed / Monthly
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('view_expense') }}" class="btn-cancel">
+                    <i class="bi bi-x-lg"></i> Cancel
+                </a>
+                <button type="submit" class="btn-submit btn-submit-primary">
+                    <i class="bi bi-check-lg"></i> Update Expense
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+{% endblock %}
